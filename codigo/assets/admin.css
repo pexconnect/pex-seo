@@ -57,7 +57,7 @@
 .pex-tip strong,.pex-tip span{display:block}
 .pex-tip span{color:var(--soft);font-size:13px}
 .pex-hero .pex-hero-foot{margin:0;padding:12px 32px 16px;font-size:13px}
-.pex-hero-foot button{background:none;border:0;padding:0;color:#fff;text-decoration:underline;cursor:pointer;font:inherit}
+.pex-hero-foot button,.pex-hero .pex-again{background:none;border:0;padding:0;color:#fff;text-decoration:underline;cursor:pointer;font:inherit}
 .pex-states{margin:16px 0 0;display:grid;gap:2px}
 .pex-states button{display:flex;align-items:center;gap:10px;background:none;border:0;border-radius:4px;margin:0 -10px;padding:7px 10px;color:#fff;font:inherit;text-align:left;cursor:pointer}
 .pex-states button:hover{background:var(--deep-2)}

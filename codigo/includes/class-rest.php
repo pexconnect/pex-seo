@@ -46,6 +46,7 @@ final class Rest {
 			$admin
 		);
 		$add( '/post/(?P<id>\d+)', 'GET', array( self::class, 'get_post' ), $post );
+		$add( '/audit', 'GET', array( Audit::class, 'status' ), $admin );
 		$add(
 			'/audit',
 			'POST',

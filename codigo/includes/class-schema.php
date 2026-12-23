@@ -42,10 +42,59 @@ final class Schema {
 		foreach ( (array) $nodes as $node ) {
 			if ( is_array( $node ) && isset( $node['@type'] ) ) {
 				unset( $node['@context'] );
-				$out[] = $node;
+				$vars  = $vars ?? self::vars( $post, $term );
+				$out[] = self::fill( $node, $vars );
 			}
 		}
 		return $out;
+	}
+
+	/** What the {variables} in structured data stand for on this page. */
+	private static function vars( ?\WP_Post $post, $term ): array {
+		$d    = Frontend::data();
+		$b    = Options::get( 'business' );
+		$vars = array(
+			'seo_title'       => $d['title'],
+			'seo_description' => $d['description'],
+			'url'             => $d['canonical'],
+			'image'           => $d['image'],
+			'published'       => $post ? (string) get_the_date( 'c', $post ) : '',
+			'modified'        => $post ? (string) get_the_modified_date( 'c', $post ) : '',
+			'site'            => get_bloginfo( 'name' ),
+			'tagline'         => get_bloginfo( 'description' ),
+			'sep'             => Options::get( 'separator' ),
+			'year'            => wp_date( 'Y' ),
+			'business'        => $b['name'] ? $b['name'] : get_bloginfo( 'name' ),
+			'business_url'    => home_url( '/' ),
+			'business_logo'   => $b['logo'],
+		);
+		return $vars + ( $post ? Template::post_vars( $post ) : ( $term instanceof \WP_Term ? Template::term_vars( $term ) : array() ) );
+	}
+
+	/** Replaces only the known variables: other text between braces may belong to schema.org. */
+	private static function fill( array $node, array $vars ): array {
+		$list = isset( $node[0] );
+		foreach ( $node as $key => $value ) {
+			if ( is_array( $value ) ) {
+				$node[ $key ] = self::fill( $value, $vars );
+			} elseif ( is_string( $value ) && false !== strpos( $value, '{' ) ) {
+				$text = trim(
+					preg_replace_callback(
+						'/\{([a-z_]+)\}/',
+						static function ( $m ) use ( $vars ) {
+							return isset( $vars[ $m[1] ] ) ? Template::plain( (string) $vars[ $m[1] ] ) : $m[0];
+						},
+						$value
+					)
+				);
+				if ( '' === $text ) {
+					unset( $node[ $key ] );
+				} else {
+					$node[ $key ] = $text;
+				}
+			}
+		}
+		return $list ? array_values( $node ) : $node;
 	}
 
 	private static function graph(): array {

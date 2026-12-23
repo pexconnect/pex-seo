@@ -170,8 +170,7 @@ final class I18n {
 			'iSettings'      => __( 'Groups of settings', 'pex-seo' ),
 			'iKept'          => __( 'Already filled in here, left alone', 'pex-seo' ),
 			'iSkipped'       => __( 'Not imported, please check by hand', 'pex-seo' ),
-			/* translators: %d: number of pages. */
-			'iSchemas'       => __( 'Pages with custom structured data in Rank Math: %d. It is not copied. Recreate it in the Advanced section of each page before deactivating Rank Math.', 'pex-seo' ),
+			'iSchemas'       => __( 'Pages with structured data made by hand', 'pex-seo' ),
 			'sitemap'        => __( 'Sitemap', 'pex-seo' ),
 			'google28' => __( 'Google, last 28 days', 'pex-seo' ),
 			'mClicks' => __( 'Clicks', 'pex-seo' ),
@@ -351,6 +350,14 @@ final class I18n {
 			'updating' => __( 'Updating site', 'pex-seo' ),
 			/* translators: value shown in the sentence. */
 			'oldVersion' => __( 'Has version %s of the plugin. Update it.', 'pex-seo' ),
+			'auditStopped' => __( 'The analysis stopped because the server did not answer. What was already analysed is kept: wait a few minutes and continue.', 'pex-seo' ),
+			/* translators: value shown in the sentence. */
+			'auditWait' => __( 'The server needs a break. Trying again in %d seconds.', 'pex-seo' ),
+			'auditResume' => __( 'Continue the analysis', 'pex-seo' ),
+			'auditAgain' => __( 'Start from the beginning', 'pex-seo' ),
+			/* translators: value shown in the sentence. */
+			'auditFound' => __( '%s items to analyse:', 'pex-seo' ),
+			'auditLong' => __( 'It takes several minutes, with breaks so the site does not slow down. Keep this page open.', 'pex-seo' ),
 			'refreshAll' => __( 'Update all', 'pex-seo' ),
 			'site' => __( 'Site', 'pex-seo' ),
 			'scoreShort' => __( 'Score', 'pex-seo' ),

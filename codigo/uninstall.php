@@ -22,6 +22,7 @@ if ( ! empty( $pex_seo_options['delete_data'] ) ) {
 	delete_option( 'pex_seo_db' );
 	delete_option( 'pex_seo_regex' );
 	delete_option( 'pex_seo_audited' );
+	delete_option( 'pex_seo_audit' );
 	delete_option( 'pex_seo_history' );
 	delete_option( 'pex_seo_google' );
 	delete_option( 'pex_seo_google_data' );

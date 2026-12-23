@@ -302,29 +302,52 @@
 	function Overview( { go } ) {
 		const { data, error, setError, load } = useLoad( '/report' );
 		const map = useLoad( '/graph' );
+		const todo = useLoad( '/audit' );
 		const [ left, setLeft ] = useState( null );
 		const [ only, setOnly ] = useState( '' );
 		const [ byClicks, setByClicks ] = useState( false );
 		const [ open, setOpen ] = useState( null );
 		const refresh = () => Promise.all( [ load(), map.load() ] );
-		const run = async () => {
-			try {
-				let after = 0;
-				setLeft( '…' );
-				do {
+		// The server rests as long as it worked. After a failure it gets more and more time, and nothing already done is lost.
+		const run = async ( from ) => {
+			const wait = ( ms ) => new Promise( ( done ) => setTimeout( done, ms ) );
+			const waits = [ 5, 15, 30, 60, 120 ];
+			let after = from;
+			let failed = 0;
+			let stopped = '';
+			setError( '' );
+			setLeft( '…' );
+			for ( ;; ) {
+				const began = Date.now();
+				try {
 					const step = await api( '/audit', 'POST', { after } );
+					failed = 0;
 					after = step.next;
-					setLeft( step.left );
-				} while ( after );
-				await refresh();
-			} catch ( e ) {
-				setError( message( e ) );
+					if ( step.left !== null ) {
+						setLeft( num( step.left ) );
+					}
+					if ( ! after && ! step.busy ) {
+						break;
+					}
+					await wait( step.busy ? 5000 : Math.min( 15000, Math.max( 400, Date.now() - began ) ) );
+				} catch ( e ) {
+					if ( failed === waits.length || ( e && e.data && e.data.status >= 400 && e.data.status < 500 && e.data.status !== 429 ) ) {
+						stopped = t.auditStopped + ' (' + message( e ) + ')';
+						break;
+					}
+					setLeft( t.auditWait.replace( '%d', waits[ failed ] ) );
+					await wait( 1000 * waits[ failed++ ] );
+				}
 			}
+			await Promise.all( [ refresh(), todo.load() ] );
+			setError( stopped ); // After loading, which clears the message.
 			setLeft( null );
 		};
 		if ( ! data || ! map.data ) {
 			return el( 'div', { className: 'pex-body' }, problem( error || map.error ) || el( Spinner ) );
 		}
+		const resume = todo.data ? todo.data.after : 0;
+		const total = todo.data ? Object.values( todo.data.types ).reduce( ( a, b ) => a + b, 0 ) : 0;
 		const pages = map.data.nodes.filter( ( n ) => n.id && n.score !== null );
 		const count = ( s ) => pages.filter( ( n ) => stateOf( n ) === s ).length;
 		const states = [ [ 'good', t.strong ], [ 'warn', t.medium ], [ 'bad', t.weak ], [ 'lost', t.lost ] ];
@@ -344,8 +367,10 @@
 						) ) )
 					),
 					! data.audited && el( 'p', { className: 'pex-first' }, t.firstRun ),
-					el( Button, { variant: 'primary', className: 'pex-run', onClick: run, isBusy: left !== null, disabled: left !== null }, t.runAudit ),
-					el( 'p', { role: 'status', className: 'pex-when' }, left !== null ? t.running + ' ' + left : data.audited ? t.lastRun + ' ' + new Date( data.audited * 1000 ).toLocaleString( lang, { dateStyle: 'short', timeStyle: 'short' } ) : '' )
+					el( Button, { variant: 'primary', className: 'pex-run', onClick: () => run( resume ), isBusy: left !== null, disabled: left !== null }, resume ? t.auditResume : t.runAudit ),
+					resume > 0 && left === null && el( 'p', { className: 'pex-when' }, el( 'button', { type: 'button', className: 'pex-again', onClick: () => run( 0 ) }, t.auditAgain ) ),
+					left === null && ! data.audited && total > 0 && el( 'p', { className: 'pex-when' }, t.auditFound.replace( '%s', num( total ) ) + ' ' + Object.entries( todo.data.types ).slice( 0, 4 ).map( ( [ k, n ] ) => num( n ) + ' ' + k.toLowerCase() ).join( ', ' ) + ( total > 1500 ? '. ' + t.auditLong : '' ) ),
+					el( 'p', { role: 'status', className: 'pex-when' }, left !== null ? ( /^[^a-z]*$/i.test( left ) ? t.running + ' ' : '' ) + left : data.audited ? t.lastRun + ' ' + new Date( data.audited * 1000 ).toLocaleString( lang, { dateStyle: 'short', timeStyle: 'short' } ) : '' )
 				),
 				data.audited > 0 && el( SiteMap, { graph: map.data, only, byClicks, onOpen: ( id ) => setOpen( [ id ] ) } ),
 				data.audited > 0 && el( 'p', { className: 'pex-hero-foot' }, t.mapTitle + '. ' + t.mapHelp + ' ' + ( map.data.hidden ? t.mapHidden.replace( '%d', map.data.hidden ) + ' ' : '' ), el( 'button', { type: 'button', onClick: () => go( 'pages' ) }, t.asList ),
@@ -719,11 +744,10 @@
 			s && el( Fragment, null,
 				state.done && el( Notice, { status: 'success', isDismissible: false }, t.importDone ),
 				el( 'table', { className: 'pex-table' }, el( 'tbody', null,
-					[ [ t.iPosts, s.posts ], [ t.iTerms, s.terms ], [ t.iRedirects, s.redirects ], [ t.iSettings, s.settings ], [ t.iKept, s.kept ] ].map( ( [ label, n ] ) => el( 'tr', { key: label }, el( 'td', null, label ), el( 'td', null, n ) ) )
+					[ [ t.iPosts, s.posts ], [ t.iTerms, s.terms ], [ t.iSchemas, s.schemas ], [ t.iRedirects, s.redirects ], [ t.iSettings, s.settings ], [ t.iKept, s.kept ] ].map( ( [ label, n ] ) => el( 'tr', { key: label }, el( 'td', null, label ), el( 'td', null, n ) ) )
 				) ),
 				s.skipped.length > 0 && el( 'details', null, el( 'summary', null, t.iSkipped + ' (' + s.skipped.length + ')' ), el( 'ul', null, s.skipped.map( ( x, i ) => el( 'li', { key: i }, x ) ) ) ),
-				( s.notes || [] ).map( ( note ) => el( Notice, { key: note, status: 'warning', isDismissible: false }, note ) ),
-				s.schemas > 0 && el( Notice, { status: 'warning', isDismissible: false }, t.iSchemas.replace( '%d', s.schemas ) )
+				( s.notes || [] ).map( ( note ) => el( Notice, { key: note, status: 'warning', isDismissible: false }, note ) )
 			),
 			! state.done && el( 'p', null, el( Button, { variant: s ? 'primary' : 'secondary', isBusy: state.busy, disabled: state.busy, onClick: () => run( ! s ) }, s ? t.importNow : t.check ) )
 		);

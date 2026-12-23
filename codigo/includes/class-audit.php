@@ -11,7 +11,11 @@ defined( 'ABSPATH' ) || exit;
 
 // phpcs:disable WordPress.DB.DirectDatabaseQuery -- own tables.
 final class Audit {
-	const BATCH = 20;
+	/** Most pages in one request, and the seconds after which it stops earlier. Large sites run on shared servers. */
+	const BATCH  = 40;
+	const BUDGET = 1.5;
+	/** Where an unfinished analysis stopped. */
+	const STATE = 'pex_seo_audit';
 
 	/** Not pages themselves, but their links count: menus, headers, footers, Elementor templates. */
 	const LINK_SOURCES = array( 'wp_navigation', 'wp_template', 'wp_template_part', 'wp_block', 'elementor_library' );
@@ -53,16 +57,14 @@ final class Audit {
 		if ( preg_match_all( '/<!-- wp:navigation-(?:link|submenu) [^>]*?"id":(\d+)/', $post->post_content, $m ) ) {
 			$targets = array_merge( $targets, array_map( 'intval', $m[1] ) );
 		}
-		foreach ( array_unique( array_filter( $targets ) ) as $target ) {
-			if ( $target !== $post->ID ) {
-				$wpdb->replace(
-					self::table( 'links' ),
-					array(
-						'source_id' => $post->ID,
-						'target_id' => $target,
-					)
-				);
+		$targets = array_diff( array_unique( array_filter( array_map( 'intval', $targets ) ) ), array( $post->ID ) );
+		if ( $targets ) {
+			$values = array( self::table( 'links' ) );
+			foreach ( $targets as $target ) {
+				array_push( $values, $post->ID, $target );
 			}
+			// phpcs:ignore WordPress.DB.PreparedSQL, WordPress.DB.PreparedSQLPlaceholders -- one (%d, %d) for each link.
+			$wpdb->query( $wpdb->prepare( 'INSERT IGNORE INTO %i (source_id, target_id) VALUES ' . implode( ', ', array_fill( 0, count( $targets ), '(%d, %d)' ) ), $values ) );
 		}
 		if ( ! $is_page ) {
 			return;
@@ -95,39 +97,92 @@ final class Audit {
 		);
 	}
 
-	/** Indexes one batch after $after and says where to go on from. */
+	/** Published content that the analysis reads, by type. */
+	private static function types(): array {
+		return array_merge( array_keys( Options::post_types() ), self::LINK_SOURCES );
+	}
+
+	/** What there is to analyse, and where the last analysis stopped if it did not finish. */
+	public static function status(): array {
+		global $wpdb;
+		$types = self::types();
+		$marks = implode( ',', array_fill( 0, count( $types ), '%s' ) );
+		$names = Options::post_types();
+		$out   = array();
+		// phpcs:ignore WordPress.DB.PreparedSQL, WordPress.DB.PreparedSQLPlaceholders -- $marks holds only %s.
+		foreach ( $wpdb->get_results( $wpdb->prepare( "SELECT post_type t, COUNT(*) n FROM $wpdb->posts WHERE post_status = 'publish' AND post_type IN ($marks) GROUP BY post_type ORDER BY n DESC", $types ) ) as $row ) {
+			$label         = $names[ $row->t ] ?? __( 'menus and templates', 'pex-seo' );
+			$out[ $label ] = ( $out[ $label ] ?? 0 ) + (int) $row->n;
+		}
+		arsort( $out );
+		return array(
+			'after' => (int) get_option( self::STATE, 0 ),
+			'types' => $out,
+		);
+	}
+
+	/** Indexes the next pages after $after and says where to go on from. The results already there stay until replaced. */
 	public static function batch( int $after ): array {
 		global $wpdb;
-		$types = array_merge( array_keys( Options::post_types() ), self::LINK_SOURCES );
+		$types = self::types();
 		$marks = implode( ',', array_fill( 0, count( $types ), '%s' ) );
-		if ( 0 === $after ) {
-			$wpdb->query( $wpdb->prepare( 'DELETE FROM %i', self::table( 'index' ) ) );
-			$wpdb->query( $wpdb->prepare( 'DELETE FROM %i', self::table( 'links' ) ) );
+		// A request that timed out in the browser may still be running here. The lock ends with the connection.
+		$lock = substr( 'pex_seo_' . md5( DB_NAME . self::table( 'index' ) ), 0, 60 );
+		if ( '0' === $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK( %s, 0 )', $lock ) ) ) {
+			return array(
+				'next' => $after,
+				'left' => null,
+				'busy' => true,
+			);
 		}
+		$start = microtime( true );
+		self::$url_ids = array(); // Pages created earlier in this request may have been missing then.
 		// phpcs:disable WordPress.DB.PreparedSQL, WordPress.DB.PreparedSQLPlaceholders -- $marks holds only %s.
-		$ids  = $wpdb->get_col( $wpdb->prepare( "SELECT ID FROM $wpdb->posts WHERE post_status = 'publish' AND post_type IN ($marks) AND ID > %d ORDER BY ID LIMIT %d", array_merge( $types, array( $after, self::BATCH ) ) ) );
-		$left = 0;
-		if ( $ids ) {
-			$left = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM $wpdb->posts WHERE post_status = 'publish' AND post_type IN ($marks) AND ID > %d", array_merge( $types, array( end( $ids ) ) ) ) );
-		}
-		// phpcs:enable
-		foreach ( $ids as $id ) {
-			self::index_post( (int) $id );
-		}
-		if ( ! $left ) {
-			update_option( 'pex_seo_audited', time(), false );
-			// One score a day, to show progress. The first one is kept as the starting point.
-			$history                      = (array) get_option( 'pex_seo_history', array() );
-			$history[ wp_date( 'Y-m-d' ) ] = self::average();
-			if ( count( $history ) > 60 ) {
-				$history = array_slice( $history, 0, 1, true ) + array_slice( $history, -59, null, true );
+		$ids = array_map( 'intval', $wpdb->get_col( $wpdb->prepare( "SELECT ID FROM $wpdb->posts WHERE post_status = 'publish' AND post_type IN ($marks) AND ID > %d ORDER BY ID LIMIT %d", array_merge( $types, array( $after, self::BATCH ) ) ) ) );
+		foreach ( array_chunk( $ids, 10 ) as $few ) {
+			_prime_post_caches( $few, true, true );
+			foreach ( $few as $id ) {
+				self::index_post( $id );
+				$after = $id;
+				if ( microtime( true ) - $start > self::BUDGET ) {
+					break 2;
+				}
 			}
-			update_option( 'pex_seo_history', $history, false );
 		}
+		$left = $ids ? (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM $wpdb->posts WHERE post_status = 'publish' AND post_type IN ($marks) AND ID > %d", array_merge( $types, array( $after ) ) ) ) : 0;
+		// phpcs:enable
+		if ( $left ) {
+			update_option( self::STATE, $after, false );
+		} else {
+			self::finish( $types, $marks );
+		}
+		$wpdb->query( $wpdb->prepare( 'SELECT RELEASE_LOCK( %s )', $lock ) );
 		return array(
-			'next' => $left ? (int) end( $ids ) : 0,
+			'next' => $left ? $after : 0,
 			'left' => $left,
+			'busy' => false,
 		);
+	}
+
+	private static function finish( array $types, string $marks ) {
+		global $wpdb;
+		// Pages that were deleted, hidden or changed type without WordPress telling us.
+		foreach ( array(
+			'index' => 'post_id',
+			'links' => 'source_id',
+		) as $table => $col ) {
+			// phpcs:ignore WordPress.DB.PreparedSQL, WordPress.DB.PreparedSQLPlaceholders -- $marks holds only %s.
+			$wpdb->query( $wpdb->prepare( "DELETE t FROM %i t LEFT JOIN $wpdb->posts p ON p.ID = t.%i AND p.post_status = 'publish' AND p.post_type IN ($marks) WHERE p.ID IS NULL", array_merge( array( self::table( $table ), $col ), $types ) ) );
+		}
+		delete_option( self::STATE );
+		update_option( 'pex_seo_audited', time(), false );
+		// One score a day, to show progress. The first one is kept as the starting point.
+		$history                       = (array) get_option( 'pex_seo_history', array() );
+		$history[ wp_date( 'Y-m-d' ) ] = self::average();
+		if ( count( $history ) > 60 ) {
+			$history = array_slice( $history, 0, 1, true ) + array_slice( $history, -59, null, true );
+		}
+		update_option( 'pex_seo_history', $history, false );
 	}
 
 	/** Issues that need a whole-site view, as post id => issue ids. */

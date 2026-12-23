@@ -5,7 +5,8 @@
 	const { TextControl, TextareaControl, ToggleControl, SelectControl, Button, Notice, Spinner } = wp.components;
 	const t = window.pexSeo.i18n;
 	const api = ( path, method, data ) => wp.apiFetch( { path: '/pex-seo/v1' + path, method: method || 'GET', data } );
-	const message = ( e ) => ( e && e.message ) || t.error;
+	// Some servers answer with a whole HTML page: only its words are shown.
+	const message = ( e ) => ( ( e && e.message && new window.DOMParser().parseFromString( String( e.message ), 'text/html' ).body.textContent.trim() ) || t.error );
 	const fix = { __nextHasNoMarginBottom: true, __next40pxDefaultSize: true };
 
 	const stock = { InStock: t.inStock, OutOfStock: t.outOfStock, PreOrder: t.preOrder, BackOrder: t.backOrder };

@@ -4,7 +4,7 @@ Tags: seo, schema, sitemap, redirects, meta description
 Requires at least: 6.8
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.5.0
+Stable tag: 0.6.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -55,6 +55,11 @@ The log of missing addresses keeps the address, the page the visitor came from a
 4. Open PEX SEO, Overview, and analyse the site.
 
 == Changelog ==
+
+= 0.6.0 =
+* The site analysis no longer strains large sites: it works in short steps with breaks, tries again when the server fails, continues where it stopped and keeps the earlier results meanwhile.
+* The import copies the structured data made by hand in Rank Math, and turns llms.txt on when it was on there. Running it again on a site that was already imported only adds what is missing.
+* Structured data accepts variables such as {title}, {url}, {image}, {published} and {seo_description}.
 
 = 0.5.0 =
 * New versions appear on the updates screen of WordPress, like any other plugin.

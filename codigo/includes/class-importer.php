@@ -65,6 +65,18 @@ final class Importer {
 		'category_description' => '{term_description}',
 	);
 
+	/** Variables that only make sense in structured data. Schema::fill() resolves them on each visit. */
+	const SCHEMA_VARS = array(
+		'seo_title'       => '{seo_title}',
+		'seo_description' => '{seo_description}',
+		'url'             => '{url}',
+		'post_thumbnail'  => '{image}',
+		'date'            => '{published}',
+		'modified'        => '{modified}',
+		'org_url'         => '{business_url}',
+		'org_logo'        => '{business_logo}',
+	);
+
 	/** @var array */
 	private static $stats;
 
@@ -111,7 +123,8 @@ final class Importer {
 			self::rankmath_settings();
 			self::rankmath_redirects();
 			self::rankmath_notes();
-			self::$stats['schemas'] = (int) $GLOBALS['wpdb']->get_var( $GLOBALS['wpdb']->prepare( 'SELECT COUNT(DISTINCT post_id) FROM %i WHERE meta_key LIKE %s', $GLOBALS['wpdb']->postmeta, 'rank\_math\_schema\_%' ) );
+			self::rankmath_schemas( 'post' );
+			self::rankmath_schemas( 'term' );
 		} else {
 			self::yoast_terms();
 			self::yoast_settings();
@@ -121,17 +134,17 @@ final class Importer {
 	}
 
 	/** Translates %variables%; returns null when one has no equivalent, so the automatic text is used instead. */
-	public static function convert( string $text ): ?string {
+	public static function convert( string $text, array $vars = self::VARS ): ?string {
 		$unknown = false;
 		$out     = preg_replace_callback(
 			'/%%?([a-z_]+)(?:\([^)]*\))?%%?/i',
-			static function ( $m ) use ( &$unknown ) {
+			static function ( $m ) use ( &$unknown, $vars ) {
 				$key = strtolower( $m[1] );
-				if ( ! array_key_exists( $key, self::VARS ) ) {
+				if ( ! array_key_exists( $key, $vars ) ) {
 					$unknown = true;
 					return '';
 				}
-				return self::VARS[ $key ];
+				return $vars[ $key ];
 			},
 			$text
 		);
@@ -205,6 +218,80 @@ final class Importer {
 	}
 
 	/** Fills in only the settings that still have their original value. */
+	/** Structured data made by hand. What PEX SEO already writes by itself is left out, so nothing shows twice. */
+	private static function rankmath_schemas( string $kind ) {
+		global $wpdb;
+		$table = 'post' === $kind ? $wpdb->postmeta : $wpdb->termmeta;
+		$shop  = Products::type();
+		// phpcs:ignore WordPress.DB.PreparedSQLPlaceholders -- names are fixed above.
+		$ids = $wpdb->get_col( $wpdb->prepare( 'SELECT DISTINCT %i FROM %i WHERE meta_key LIKE %s', $kind . '_id', $table, 'rank\_math\_schema\_%' ) );
+		foreach ( array_map( 'intval', $ids ) as $id ) {
+			$type = 'post' === $kind ? (string) get_post_type( $id ) : '';
+			if ( 'post' === $kind && ! isset( Options::post_types()[ $type ] ) ) {
+				continue;
+			}
+			$name  = (string) ( 'post' === $kind ? get_the_title( $id ) : get_term_field( 'name', $id ) );
+			$nodes = array();
+			foreach ( get_metadata( $kind, $id ) as $key => $rows ) {
+				if ( 0 !== strpos( $key, 'rank_math_schema_' ) ) {
+					continue;
+				}
+				foreach ( $rows as $row ) {
+					$node = maybe_unserialize( $row );
+					$what = is_array( $node ) ? implode( ', ', array_filter( (array) ( $node['@type'] ?? '' ), 'is_string' ) ) : '';
+					if ( '' === $what || ( 'post' === $type && preg_match( '/^(Article|BlogPosting|NewsArticle)$/', $what ) ) || ( '' !== $shop && $shop === $type && false !== strpos( $what, 'Product' ) ) ) {
+						continue;
+					}
+					$bad  = '';
+					$node = self::schema_node( $node, $bad );
+					if ( '' !== $bad ) {
+						self::$stats['skipped'][] = $name . ': ' . $what . ' (' . $bad . ')';
+					} elseif ( count( $node ) > 1 ) {
+						$nodes[] = $node;
+					}
+				}
+			}
+			if ( ! $nodes ) {
+				continue;
+			}
+			if ( '' !== Meta::get( $kind, $id )['schema'] ) {
+				++self::$stats['kept'];
+				continue;
+			}
+			++self::$stats['schemas'];
+			if ( ! self::$dry ) {
+				Meta::set( $kind, $id, array( 'schema' => (string) wp_json_encode( 1 === count( $nodes ) ? $nodes[0] : $nodes ) ) );
+			}
+		}
+	}
+
+	/** One node with its variables translated. $bad gets the first variable that has no equivalent. */
+	private static function schema_node( array $node, string &$bad ): array {
+		$out = array();
+		foreach ( $node as $key => $value ) {
+			if ( in_array( $key, array( 'metadata', 'isPrimary', 'isCustom' ), true ) ) {
+				continue;
+			}
+			if ( is_array( $value ) ) {
+				$value = self::schema_node( $value, $bad );
+				if ( array( '@type' ) === array_keys( $value ) ) {
+					continue;
+				}
+			} elseif ( is_string( $value ) && false !== strpos( $value, '%' ) && ! filter_var( $value, FILTER_VALIDATE_URL ) && preg_match( '/%[a-z_]+(\([^)]*\))?%/i', $value ) ) {
+				$text = self::convert( $value, self::SCHEMA_VARS + self::VARS );
+				if ( null === $text && '' === $bad ) {
+					$bad = $value;
+				}
+				$value = (string) $text;
+			}
+			if ( '' !== $value && array() !== $value && null !== $value ) {
+				$out[ $key ] = $value;
+			}
+		}
+		// A list stays a list after an empty item is left out.
+		return array_filter( array_keys( $node ), 'is_string' ) ? $out : array_values( $out );
+	}
+
 	private static function settings( array $in ) {
 		$now  = Options::all();
 		$base = Options::defaults();
@@ -341,6 +428,7 @@ final class Importer {
 				'noindex_author'   => isset( $o['author_robots'] ) ? 'on' === ( $o['disable_author_archives'] ?? '' ) || ( 'on' === ( $o['author_custom_robots'] ?? '' ) && in_array( 'noindex', (array) $o['author_robots'], true ) ) : null,
 				'author_redirect'  => 'on' === ( $o['disable_author_archives'] ?? '' ) ? true : null,
 				'date_redirect'    => 'on' === ( $o['disable_date_archives'] ?? '' ) ? true : null,
+				'llms_txt'         => in_array( 'llms-txt', (array) get_option( 'rank_math_modules', array() ), true ) ? true : null,
 				'google_verify'    => (string) ( ! empty( $g['google_verify'] ) ? $g['google_verify'] : get_transient( 'rank_math_google_site_verification' ) ),
 				'bing_verify'      => (string) ( $g['bing_verify'] ?? '' ),
 				'types'            => self::rows( Options::post_types(), $rows( 'pt_' ) ),
