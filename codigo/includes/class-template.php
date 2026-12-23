@@ -66,14 +66,19 @@ final class Template {
 			return '';
 		}
 		if ( '' !== trim( $post->post_excerpt ) ) {
-			return self::clip( $post->post_excerpt, 155 );
+			return self::clip( self::without_urls( $post->post_excerpt ), 155 );
 		}
 		return self::clip( self::prose( $post->post_content ), 155 );
 	}
 
+	/** Addresses written out in the text, such as the video of an embed block, say nothing in a description. */
+	private static function without_urls( string $html ): string {
+		return preg_replace( '#(^|[\s>(])https?://[^\s<]+#i', '$1', $html ) ?? $html;
+	}
+
 	/** The running text of a page. Page builders also save menus, buttons and forms in the content. */
 	private static function prose( string $html ): string {
-		$html = strip_shortcodes( $html );
+		$html = self::without_urls( strip_shortcodes( $html ) );
 		$html = preg_replace( '#<(script|style|nav|form|button|select|svg|footer)\b[^>]*>.*?</\1>#is', ' ', $html ) ?? $html;
 		$good = '';
 		if ( preg_match_all( '#<p\b[^>]*>(.*?)</p>#is', wpautop( $html ), $m ) ) {
@@ -87,6 +92,15 @@ final class Template {
 		}
 		if ( '' !== $good ) {
 			return $good;
+		}
+		// Some pages have the whole text formatted as headings. The long ones are sentences.
+		if ( preg_match_all( '#<h([1-6])\b[^>]*>(.*?)</h\1>#is', $html, $m ) ) {
+			foreach ( $m[2] as $h ) {
+				$good .= mb_strlen( self::plain( $h ) ) >= 80 ? ' ' . $h : '';
+			}
+			if ( '' !== $good ) {
+				return $good;
+			}
 		}
 		// Short texts: leave out menu entries, and headings, which read badly when glued to what follows them.
 		$html = preg_replace( '#<li\b[^>]*>\s*(<a\b[^>]*>((?!</a>).)*</a>\s*)+(?=</li>|<ul\b|<ol\b)#is', '<li>', $html ) ?? $html;

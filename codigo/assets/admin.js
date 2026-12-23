@@ -690,7 +690,7 @@
 				el( ToggleControl, { ...fix, label: t.hideType, checked: row.noindex, onChange: change( 'noindex' ) } )
 			);
 		} );
-		const { business, google_verify: g, bing_verify: b, indexnow_key: k, og_image: o, report, ...rest } = data;
+		const { business, google_verify: g, bing_verify: b, pinterest_verify: p, yandex_verify: y, sitemap_exclude: x, sitemap_exclude_terms: z, indexnow_key: k, og_image: o, report, ...rest } = data;
 		const { to, alert_to: alertTo, ...style } = report;
 		const shared = { ...rest, report: style };
 		return el( Fragment, null,
@@ -715,7 +715,8 @@
 				toggle( 'indexnow', t.indexnow, t.indexnowHelp ), toggle( 'block_ai', t.blockAi, t.blockAiHelp ), toggle( 'llms_txt', t.llms, t.llmsHelp ),
 				toggle( 'delete_data', t.deleteData )
 			),
-			card( t.verification, el( 'div', { className: 'pex-grid' }, text( 'google_verify', 'Google' ), text( 'bing_verify', 'Bing' ) ) ),
+			card( t.sitemap, el( 'p', null, t.leaveOutHelp ), el( 'div', { className: 'pex-grid' }, text( 'sitemap_exclude', t.leaveOut ), text( 'sitemap_exclude_terms', t.leaveOutTerms ) ) ),
+			card( t.verification, el( 'div', { className: 'pex-grid' }, text( 'google_verify', 'Google' ), text( 'bing_verify', 'Bing' ), text( 'pinterest_verify', 'Pinterest' ), text( 'yandex_verify', 'Yandex' ) ) ),
 			el( NetworkCard, { key: 'network' } ),
 			card( t.copySettings,
 				el( TextareaControl, { ...fix, label: t.copySettings, hideLabelFromVision: true, help: t.copyHelp, rows: 4, value: pasted === null ? JSON.stringify( shared ) : pasted, onChange: setPasted } ),

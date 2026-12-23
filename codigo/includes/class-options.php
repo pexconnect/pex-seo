@@ -64,8 +64,12 @@ final class Options {
 				'alerts'   => false,
 				'alert_to' => '',
 			),
+			'sitemap_exclude'  => '',
+			'sitemap_exclude_terms' => '',
 			'google_verify'    => '',
 			'bing_verify'      => '',
+			'pinterest_verify' => '',
+			'yandex_verify'    => '',
 			'auto_redirect'    => true,
 			'log_404'          => true,
 			'block_ai'         => false,
@@ -186,6 +190,8 @@ final class Options {
 				}
 			} elseif ( is_bool( $default ) ) {
 				$cur[ $key ] = (bool) $value;
+			} elseif ( 'sitemap_exclude' === $key || 'sitemap_exclude_terms' === $key ) {
+				$cur[ $key ] = implode( ', ', array_filter( wp_parse_id_list( (string) $value ) ) );
 			} elseif ( 'og_image' === $key ) {
 				$cur[ $key ] = esc_url_raw( (string) $value );
 			} elseif ( 'indexnow_key' !== $key ) {

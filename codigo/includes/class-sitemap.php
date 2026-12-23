@@ -12,8 +12,8 @@ defined( 'ABSPATH' ) || exit;
 final class Sitemap {
 
 	public static function init() {
-		add_filter( 'wp_sitemaps_posts_query_args', array( self::class, 'exclude' ) );
-		add_filter( 'wp_sitemaps_taxonomies_query_args', array( self::class, 'exclude' ) );
+		add_filter( 'wp_sitemaps_posts_query_args', array( self::class, 'posts' ) );
+		add_filter( 'wp_sitemaps_taxonomies_query_args', array( self::class, 'terms' ) );
 		add_filter(
 			'wp_sitemaps_post_types',
 			static function ( $types ) {
@@ -68,7 +68,40 @@ final class Sitemap {
 		flush_rewrite_rules( false );
 	}
 
-	public static function exclude( array $args ): array {
+	public static function posts( array $args ): array {
+		$out = array_merge( wp_parse_id_list( Options::get( 'sitemap_exclude' ) ), self::elsewhere() );
+		if ( $out ) {
+			$args['post__not_in'] = array_merge( (array) ( $args['post__not_in'] ?? array() ), $out );
+		}
+		$args['has_password'] = false;
+		return self::exclude( $args );
+	}
+
+	public static function terms( array $args ): array {
+		$out = wp_parse_id_list( Options::get( 'sitemap_exclude_terms' ) );
+		if ( $out ) {
+			$args['exclude'] = array_merge( wp_parse_id_list( $args['exclude'] ?? array() ), $out );
+		}
+		return self::exclude( $args );
+	}
+
+	/** Pages whose canonical address is another page: search engines are already told to index that one. */
+	private static function elsewhere(): array {
+		global $wpdb;
+		static $ids = null;
+		if ( null === $ids ) {
+			$ids  = array();
+			$rows = $wpdb->get_results( $wpdb->prepare( "SELECT post_id, meta_value FROM $wpdb->postmeta WHERE meta_key = %s AND meta_value <> ''", Meta::PREFIX . 'canonical' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			foreach ( $rows as $row ) {
+				if ( untrailingslashit( $row->meta_value ) !== untrailingslashit( (string) get_permalink( (int) $row->post_id ) ) ) {
+					$ids[] = (int) $row->post_id;
+				}
+			}
+		}
+		return $ids;
+	}
+
+	private static function exclude( array $args ): array {
 		$args['meta_query']   = $args['meta_query'] ?? array(); // phpcs:ignore WordPress.DB.SlowDBQuery
 		$args['meta_query'][] = array(
 			'key'     => Meta::PREFIX . 'noindex',

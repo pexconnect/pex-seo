@@ -343,7 +343,7 @@ return array (
     'Rank Math removes "category" from the addresses of the categories. Those addresses would change. Do not deactivate it yet.' => 'O Rank Math retira "category" dos endereços das categorias. Esses endereços iriam mudar, por isso não o desatives já.',
     'Rank Math shortens the addresses of the shop. Those addresses would change. Do not deactivate it yet.' => 'O Rank Math encurta os endereços da loja. Esses endereços iriam mudar, por isso não o desatives já.',
     'There are robots.txt rules written in Rank Math. They are not copied.' => 'Há regras de robots.txt escritas no Rank Math que não são copiadas.',
-    'There are verification codes besides Google and Bing. They are not copied.' => 'Há códigos de verificação além dos do Google e do Bing que não são copiados.',
+    'There are verification codes besides Google, Bing, Pinterest and Yandex. They are not copied.' => 'Há códigos de verificação além dos do Google, do Bing, do Pinterest e do Yandex que não são copiados.',
     'Rank Math changes the external links automatically. That stops when it is deactivated.' => 'O Rank Math altera automaticamente as ligações externas. Isso deixa de acontecer quando o desativares.',
     'Pages that use Rank Math shortcodes with no equivalent here: %d.' => 'Páginas que usam shortcodes do Rank Math sem equivalente aqui: %d.',
     'Import a list of redirects' => 'Importar uma lista de redirecionamentos',
@@ -489,5 +489,8 @@ return array (
     '%s items to analyse:' => '%s conteúdos para analisar:',
     'It takes several minutes, with breaks so the site does not slow down. Keep this page open.' => 'Demora vários minutos, com pausas para o site não ficar lento. Mantém esta página aberta.',
     'menus and templates' => 'menus e modelos',
+    'Contents to leave out (IDs)' => 'Conteúdos a deixar de fora (IDs)',
+    'Categories to leave out (IDs)' => 'Categorias a deixar de fora (IDs)',
+    'Separate the IDs with commas. These pages leave the sitemap but can still appear on Google. To hide a page from Google, use the option on the page itself.' => 'Separa os IDs com vírgulas. Estas páginas saem do mapa do site, mas podem continuar a aparecer no Google. Para esconder uma página do Google, usa a opção na própria página.',
   ),
 );

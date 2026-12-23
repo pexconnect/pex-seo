@@ -4,7 +4,7 @@ Tags: seo, schema, sitemap, redirects, meta description
 Requires at least: 6.8
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.6.0
+Stable tag: 0.7.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -55,6 +55,13 @@ The log of missing addresses keeps the address, the page the visitor came from a
 4. Open PEX SEO, Overview, and analyse the site.
 
 == Changelog ==
+
+= 0.7.0 =
+* Verification codes for Pinterest and Yandex, also copied by the import from Rank Math and Yoast SEO.
+* Pages and categories can be left out of the sitemap by their IDs. The import copies the ones left out in Rank Math.
+* The sitemap no longer lists pages with a password, or pages whose canonical address is another page.
+* Automatic descriptions leave out addresses written in the text, and use the long headings of pages that have no paragraphs.
+* Other plugins can give the size and the alternative text of the sharing image through the pex_seo_head_data filter.
 
 = 0.6.0 =
 * The site analysis no longer strains large sites: it works in short steps with breaks, tries again when the server fails, continues where it stopped and keeps the earlier results meanwhile.

@@ -344,8 +344,8 @@ final class Importer {
 		if ( ! empty( $g['robots_txt_content'] ) ) {
 			$note( __( 'There are robots.txt rules written in Rank Math. They are not copied.', 'pex-seo' ) );
 		}
-		if ( ! empty( $g['custom_webmaster_tags'] ) || ! empty( $g['yandex_verify'] ) || ! empty( $g['pinterest_verify'] ) || ! empty( $g['baidu_verify'] ) ) {
-			$note( __( 'There are verification codes besides Google and Bing. They are not copied.', 'pex-seo' ) );
+		if ( ! empty( $g['custom_webmaster_tags'] ) || ! empty( $g['baidu_verify'] ) ) {
+			$note( __( 'There are verification codes besides Google, Bing, Pinterest and Yandex. They are not copied.', 'pex-seo' ) );
 		}
 		if ( $on( 'nofollow_external_links' ) || $on( 'new_window_external_links' ) ) {
 			$note( __( 'Rank Math changes the external links automatically. That stops when it is deactivated.', 'pex-seo' ) );
@@ -414,6 +414,7 @@ final class Importer {
 		$address  = (array) ( $o['local_address'] ?? array() );
 		$profiles = array_filter( array_merge( array( $o['social_url_facebook'] ?? '' ), preg_split( '/\s+/', (string) ( $o['social_additional_profiles'] ?? '' ) ) ) );
 		$g        = (array) get_option( 'rank-math-options-general', array() );
+		$map      = (array) get_option( 'rank-math-options-sitemap', array() );
 		$phones   = (array) ( $o['phone_numbers'] ?? array() );
 		$first    = reset( $phones );
 		$geo      = explode( ',', (string) ( $o['geo'] ?? '' ) );
@@ -431,6 +432,10 @@ final class Importer {
 				'llms_txt'         => in_array( 'llms-txt', (array) get_option( 'rank_math_modules', array() ), true ) ? true : null,
 				'google_verify'    => (string) ( ! empty( $g['google_verify'] ) ? $g['google_verify'] : get_transient( 'rank_math_google_site_verification' ) ),
 				'bing_verify'      => (string) ( $g['bing_verify'] ?? '' ),
+				'pinterest_verify' => (string) ( $g['pinterest_verify'] ?? '' ),
+				'sitemap_exclude'  => implode( ', ', array_filter( wp_parse_id_list( $map['exclude_posts'] ?? '' ) ) ),
+				'sitemap_exclude_terms' => implode( ', ', array_filter( wp_parse_id_list( $map['exclude_terms'] ?? '' ) ) ),
+				'yandex_verify'    => (string) ( $g['yandex_verify'] ?? '' ),
 				'types'            => self::rows( Options::post_types(), $rows( 'pt_' ) ),
 				'taxonomies'       => self::rows( Options::taxonomies(), $rows( 'tax_' ) ),
 				'business'         => array_filter(
@@ -563,6 +568,8 @@ final class Importer {
 				'date_redirect'    => ! empty( $o['disable-date'] ) ? true : null,
 				'google_verify'    => (string) ( $w['googleverify'] ?? '' ),
 				'bing_verify'      => (string) ( $w['msverify'] ?? '' ),
+				'pinterest_verify' => (string) ( $social['pinterestverify'] ?? '' ),
+				'yandex_verify'    => (string) ( $w['yandexverify'] ?? '' ),
 				'types'            => self::rows( Options::post_types(), $rows( '' ) ),
 				'taxonomies'       => self::rows( Options::taxonomies(), $rows( 'tax-' ) ),
 				'business'         => array_filter(

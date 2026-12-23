@@ -184,6 +184,12 @@ final class Frontend {
 			self::meta( 'property', 'og:url', $d['canonical'], true );
 			self::meta( 'property', 'og:site_name', get_bloginfo( 'name' ) );
 			self::meta( 'property', 'og:image', $d['image'], true );
+			if ( $d['image'] ) {
+				// Optional, for plugins that prepare their own sharing image through pex_seo_head_data.
+				self::meta( 'property', 'og:image:width', (string) ( $d['image_width'] ?? '' ) );
+				self::meta( 'property', 'og:image:height', (string) ( $d['image_height'] ?? '' ) );
+				self::meta( 'property', 'og:image:alt', (string) ( $d['image_alt'] ?? '' ) );
+			}
 			if ( 'article' === $d['type'] ) {
 				self::meta( 'property', 'article:published_time', (string) get_the_date( 'c', get_queried_object_id() ) );
 				self::meta( 'property', 'article:modified_time', (string) get_the_modified_date( 'c', get_queried_object_id() ) );
@@ -193,6 +199,8 @@ final class Frontend {
 		if ( is_front_page() ) {
 			self::meta( 'name', 'google-site-verification', $o['google_verify'] );
 			self::meta( 'name', 'msvalidate.01', $o['bing_verify'] );
+			self::meta( 'name', 'p:domain_verify', $o['pinterest_verify'] );
+			self::meta( 'name', 'yandex-verification', $o['yandex_verify'] );
 		}
 		Schema::output();
 		echo "<!-- / PEX SEO -->\n";
