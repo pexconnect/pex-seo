@@ -1,0 +1,10 @@
+{
+  "version": "0.5.0",
+  "requires": "6.8",
+  "requires_php": "7.4",
+  "tested": "7.2",
+  "changes": {
+    "en_US": "<h4>0.5.0</h4><ul><li>New versions appear on the updates screen of WordPress, like any other plugin.</li><li>The panel shows which sites have an older version of the plugin.</li></ul>",
+    "pt_PT": "<h4>0.5.0</h4><ul><li>As versões novas aparecem nas atualizações do WordPress, como em qualquer outro plugin.</li><li>O painel de todos os sites mostra quais têm uma versão antiga do plugin.</li></ul>"
+  }
+}
