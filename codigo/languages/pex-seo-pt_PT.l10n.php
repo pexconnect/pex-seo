@@ -248,6 +248,8 @@ return array (
     'clicks in Google' => 'cliques no Google',
     'Size by Google clicks' => 'Tamanho pelos cliques no Google',
     'Size by links' => 'Tamanho pelas ligações',
+    'Leave the name of the site out of titles that are too long' => 'Tirar o nome do site dos títulos demasiado longos',
+    'When a title goes over 60 characters, the name of the site is dropped so that Google does not cut it.' => 'Quando um título passa dos 60 caracteres, o nome do site sai, para o Google não o cortar.',
     'Send author pages to the home page' => 'Encaminhar as páginas de autor para o início',
     'The addresses of those pages reveal the user names of the dashboard. This also hides the names from the public list of users.' => 'Os endereços dessas páginas revelam os nomes de utilizador do painel. Também esconde os nomes na lista pública de utilizadores.',
     'Send date archives to the home page' => 'Encaminhar os arquivos por data para o início',

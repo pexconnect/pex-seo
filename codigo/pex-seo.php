@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       PEX SEO
  * Description:       Titles, descriptions, schema, sitemaps, redirects, site audit and AI assistance in one light plugin. Imports from Rank Math and Yoast.
- * Version:           0.8.0
+ * Version:           0.9.0
  * Requires at least: 6.8
  * Requires PHP:      7.4
  * Author:            Portugal Explorer
@@ -19,7 +19,7 @@ namespace PexSeo;
 
 defined( 'ABSPATH' ) || exit;
 
-const VERSION = '0.8.0';
+const VERSION = '0.9.0';
 define( 'PEX_SEO_FILE', __FILE__ );
 define( 'PEX_SEO_DIR', plugin_dir_path( __FILE__ ) );
 define( 'PEX_SEO_URL', plugin_dir_url( __FILE__ ) );

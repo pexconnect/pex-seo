@@ -704,6 +704,7 @@
 			),
 			card( t.templates, el( 'p', null, t.templatesHelp ),
 				text( 'separator', t.separator ),
+				toggle( 'title_fit', t.titleFit, t.titleFitHelp ),
 				el( 'details', null, el( 'summary', null, t.home ), text( 'home_title', t.title ), text( 'home_description', t.description ) ),
 				rows( 'types', conf.types ), rows( 'taxonomies', conf.taxonomies ),
 				text( 'og_image', t.defaultImage )

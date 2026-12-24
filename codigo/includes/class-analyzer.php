@@ -101,7 +101,7 @@ final class Analyzer {
 		$text  = Template::for_post( $post, $meta );
 		return $text + self::run(
 			$text + array(
-				'keyword' => $meta['keyword'],
+				'keyword' => '' !== $meta['keyword'] ? $meta['keyword'] : Meta::defaults( $post )['keyword'],
 				'content' => $content ?? Content::html( $post, true ),
 				'url'     => (string) get_permalink( $post ),
 			)

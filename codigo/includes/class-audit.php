@@ -93,7 +93,7 @@ final class Audit {
 			$issues[] = 'product_price';
 		}
 		$meta = Meta::get( 'post', $post->ID );
-		if ( '' === $meta['description'] ) {
+		if ( '' === $meta['description'] && '' === Meta::defaults( $post )['description'] ) {
 			$issues[] = 'description_auto';
 		}
 		$wpdb->replace(

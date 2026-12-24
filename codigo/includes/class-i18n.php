@@ -190,6 +190,8 @@ final class I18n {
 			'googleClicks' => __( 'clicks in Google', 'pex-seo' ),
 			'sizeClicks' => __( 'Size by Google clicks', 'pex-seo' ),
 			'sizeLinks' => __( 'Size by links', 'pex-seo' ),
+			'titleFit' => __( 'Leave the name of the site out of titles that are too long', 'pex-seo' ),
+			'titleFitHelp' => __( 'When a title goes over 60 characters, the name of the site is dropped so that Google does not cut it.', 'pex-seo' ),
 			'authorHome' => __( 'Send author pages to the home page', 'pex-seo' ),
 			'authorHomeHelp' => __( 'The addresses of those pages reveal the user names of the dashboard. This also hides the names from the public list of users.', 'pex-seo' ),
 			'dateHome' => __( 'Send date archives to the home page', 'pex-seo' ),

@@ -182,11 +182,19 @@ final class Template {
 				'description' => Options::get( 'home_description' ),
 			);
 		}
-		$vars = self::post_vars( $post );
-		$desc = self::render( $meta['description'] ? $meta['description'] : $type['description'], $vars );
+		$vars  = self::post_vars( $post );
+		$auto  = Meta::defaults( $post );
+		$title = '' !== $meta['title'] ? $meta['title'] : ( '' !== $auto['title'] ? $auto['title'] : $type['title'] );
+		$desc  = '' !== $meta['description'] ? $meta['description'] : ( '' !== $auto['description'] ? $auto['description'] : $type['description'] );
+		$out   = self::render( $title, $vars );
+		// Too long for a search result: the name of the site is the first thing to go.
+		if ( Options::get( 'title_fit' ) && mb_strlen( $out ) > 60 && false !== strpos( $title, '{site}' ) ) {
+			$short = self::render( $title, array( 'site' => '' ) + $vars );
+			$out   = '' !== $short ? $short : $out;
+		}
 		return array(
-			'title'       => self::render( $meta['title'] ? $meta['title'] : $type['title'], $vars ),
-			'description' => $desc,
+			'title'       => $out,
+			'description' => self::render( $desc, $vars ),
 		);
 	}
 }

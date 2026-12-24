@@ -4,7 +4,7 @@ Tags: seo, schema, sitemap, redirects, meta description
 Requires at least: 6.8
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.8.0
+Stable tag: 0.9.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -55,6 +55,10 @@ The log of missing addresses keeps the address, the page the visitor came from a
 4. Open PEX SEO, Overview, and analyse the site.
 
 == Changelog ==
+
+= 0.9.0 =
+* New option: leave the name of the site out of titles that go over 60 characters, so that Google does not cut them. Off by default.
+* Other plugins can give a title, a description and a focus keyword for a page through the pex_seo_defaults filter. They are used while the fields of the page are empty.
 
 = 0.8.0 =
 * The analysis reads what visitors see on pages built with Elementor and what shortcodes show, without opening the pages. Fewer false warnings about little text, missing links and pages nobody links to.

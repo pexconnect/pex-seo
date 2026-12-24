@@ -52,6 +52,27 @@ final class Meta {
 		return $out;
 	}
 
+	/**
+	 * Values another plugin offers for a post, used while the post's own field is empty.
+	 *
+	 * @return array{title:string,description:string,keyword:string}
+	 */
+	public static function defaults( \WP_Post $post ): array {
+		$blank = array(
+			'title'       => '',
+			'description' => '',
+			'keyword'     => '',
+		);
+		$given = apply_filters( 'pex_seo_defaults', $blank, $post );
+		if ( ! is_array( $given ) ) {
+			return $blank;
+		}
+		foreach ( $blank as $field => $empty ) {
+			$blank[ $field ] = isset( $given[ $field ] ) && is_scalar( $given[ $field ] ) ? sanitize_text_field( (string) $given[ $field ] ) : '';
+		}
+		return $blank;
+	}
+
 	/** Saves the fields present in $in; an empty value deletes the row. */
 	public static function set( string $kind, int $id, array $in ) {
 		foreach ( self::FIELDS as $field ) {

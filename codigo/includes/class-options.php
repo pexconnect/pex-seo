@@ -24,6 +24,7 @@ final class Options {
 			'noindex_author'   => true,
 			'noindex_date'     => true,
 			'author_redirect'  => false,
+			'title_fit'        => false,
 			'date_redirect'    => false,
 			'attachment_redirect' => true,
 			'og_image'         => '',
