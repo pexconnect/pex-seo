@@ -1,10 +1,10 @@
 {
-  "version": "0.7.0",
+  "version": "0.8.0",
   "requires": "6.8",
   "requires_php": "7.4",
   "tested": "7.2",
   "changes": {
-    "en_US": "<h4>0.7.0</h4><ul><li>Verification codes for Pinterest and Yandex, also copied by the import from Rank Math and Yoast SEO.</li><li>Pages and categories can be left out of the sitemap by their IDs. The import copies the ones left out in Rank Math.</li><li>The sitemap no longer lists pages with a password, or pages whose canonical address is another page.</li><li>Automatic descriptions leave out addresses written in the text, and use the long headings of pages that have no paragraphs.</li><li>Other plugins can give the size and the alternative text of the sharing image through the pex_seo_head_data filter.</li></ul>",
-    "pt_PT": "<h4>0.7.0</h4><ul><li>O mapa do site deixa de fora as páginas e categorias que o Rank Math deixava de fora, as que têm senha e as que apontam para outra página.</li><li>Descrições automáticas melhores: sem endereços soltos, e com o texto das páginas escritas só com títulos.</li><li>Códigos de verificação do Pinterest e do Yandex, também copiados pela importação.</li><li>Os outros plugins já podem indicar o tamanho e o texto alternativo da imagem de partilha.</li></ul>"
+    "en_US": "<h4>0.8.0</h4><ul><li>The analysis reads what visitors see on pages built with Elementor and what shortcodes show, without opening the pages. Fewer false warnings about little text, missing links and pages nobody links to.</li><li>Pages built only with Elementor get an automatic description from their own text.</li><li>Other plugins can give the content of a page through the pex_seo_content filter, and leave pages out of the analysis through pex_seo_analyse.</li></ul>",
+    "pt_PT": "<h4>0.8.0</h4><ul><li>A análise passa a ler o que as páginas mostram quando são feitas com o Elementor ou com shortcodes, sem as abrir. Há menos avisos falsos de pouco texto, falta de ligações e páginas isoladas.</li><li>As páginas feitas só com o Elementor passam a ter uma descrição automática, tirada do texto delas.</li><li>Outros plugins podem dizer o conteúdo de uma página e deixar páginas de fora da análise.</li></ul>"
   }
 }

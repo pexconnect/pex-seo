@@ -46,11 +46,23 @@ final class Audit {
 			return;
 		}
 		self::forget( $post->ID );
+		Content::forget();
 		if ( 'publish' !== $post->post_status ) {
 			return;
 		}
+		/**
+		 * Filters whether a page counts in the analysis. For pages that never appear in search,
+		 * such as those that a plugin redirects or hides from search engines.
+		 *
+		 * @param bool     $analyse Whether to analyse it.
+		 * @param \WP_Post $post    The page.
+		 */
+		if ( $is_page && ! apply_filters( 'pex_seo_analyse', true, $post ) ) {
+			return;
+		}
+		$html    = Content::html( $post, true );
 		$targets = array();
-		foreach ( Analyzer::internal_links( $post->post_content ) as $url ) {
+		foreach ( Analyzer::internal_links( $html ) as $url ) {
 			$targets[] = self::$url_ids[ $url ] ?? ( self::$url_ids[ $url ] = url_to_postid( $url ) );
 		}
 		// Navigation blocks keep the page id in the block, not in an <a> tag.
@@ -69,7 +81,7 @@ final class Audit {
 		if ( ! $is_page ) {
 			return;
 		}
-		$result = Analyzer::for_post( $post );
+		$result = Analyzer::for_post( $post, array(), $html );
 		$issues = array();
 		foreach ( $result['checks'] as $check ) {
 			if ( 'good' !== $check['status'] ) {

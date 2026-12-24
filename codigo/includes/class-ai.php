@@ -84,7 +84,7 @@ final class Ai {
 				'site'          => get_bloginfo( 'name' ),
 				'page_title'    => $post->post_title,
 				'focus_keyword' => $keyword,
-				'page_text'     => mb_substr( Template::plain( $content ?? $post->post_content ), 0, 6000 ),
+				'page_text'     => mb_substr( Template::plain( $content ?? Content::html( $post, true ) ), 0, 6000 ),
 			),
 			JSON_UNESCAPED_UNICODE
 		);

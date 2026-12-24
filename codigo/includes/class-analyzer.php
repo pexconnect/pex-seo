@@ -102,7 +102,7 @@ final class Analyzer {
 		return $text + self::run(
 			$text + array(
 				'keyword' => $meta['keyword'],
-				'content' => $content ?? $post->post_content,
+				'content' => $content ?? Content::html( $post, true ),
 				'url'     => (string) get_permalink( $post ),
 			)
 		);

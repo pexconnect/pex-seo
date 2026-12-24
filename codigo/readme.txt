@@ -4,7 +4,7 @@ Tags: seo, schema, sitemap, redirects, meta description
 Requires at least: 6.8
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.7.0
+Stable tag: 0.8.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -55,6 +55,11 @@ The log of missing addresses keeps the address, the page the visitor came from a
 4. Open PEX SEO, Overview, and analyse the site.
 
 == Changelog ==
+
+= 0.8.0 =
+* The analysis reads what visitors see on pages built with Elementor and what shortcodes show, without opening the pages. Fewer false warnings about little text, missing links and pages nobody links to.
+* Pages built only with Elementor get an automatic description from their own text.
+* Other plugins can give the content of a page through the pex_seo_content filter, and leave pages out of the analysis through pex_seo_analyse.
 
 = 0.7.0 =
 * Verification codes for Pinterest and Yandex, also copied by the import from Rank Math and Yoast SEO.

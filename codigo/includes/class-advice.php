@@ -78,7 +78,7 @@ final class Advice {
 			return ! array_diff( $wanted, self::words( $where ) );
 		};
 		$page = Template::for_post( $post );
-		$html = $post->post_content;
+		$html = Content::html( $post, true );
 		$text = Template::plain( $html );
 		$out  = array();
 		$say  = static function ( string $line, array $links = array() ) use ( &$out ) {

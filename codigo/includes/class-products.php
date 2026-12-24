@@ -147,7 +147,7 @@ final class Products {
 			'@type'       => 'Product',
 			'@id'         => $url . '#product',
 			'name'        => Template::plain( $post->post_title ),
-			'description' => Template::clip( '' !== trim( $post->post_excerpt ) ? $post->post_excerpt : $post->post_content, 5000 ),
+			'description' => Template::clip( '' !== trim( $post->post_excerpt ) ? $post->post_excerpt : Content::html( $post ), 5000 ),
 			'image'       => Template::image( $post ),
 			'sku'         => $p['sku'],
 			'gtin'        => $p['gtin'],

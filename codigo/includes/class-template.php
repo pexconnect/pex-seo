@@ -68,7 +68,7 @@ final class Template {
 		if ( '' !== trim( $post->post_excerpt ) ) {
 			return self::clip( self::without_urls( $post->post_excerpt ), 155 );
 		}
-		return self::clip( self::prose( $post->post_content ), 155 );
+		return self::clip( self::prose( Content::html( $post ) ), 155 );
 	}
 
 	/** Addresses written out in the text, such as the video of an embed block, say nothing in a description. */
